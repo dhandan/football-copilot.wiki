@@ -2,13 +2,13 @@
 
 Football Copilot is a personal AI and machine-learning project exploring how football data, predictive modelling and conversational AI can be combined into a practical analytics application.
 
-The project is being developed from first principles as a learning exercise in applied AI/ML, with an emphasis on understanding the underlying architecture and modelling decisions rather than simply connecting pre-built services.
+The project is being developed from first principles as a learning exercise in applied AI/ML, with an emphasis on understanding the underlying architecture, data pipelines and modelling decisions rather than simply connecting pre-built services.
 
 The current focus is Premier League match prediction and the prospective evaluation of those predictions during the 2026/27 season.
 
 ---
 
-## What Football Copilot combines
+# What Football Copilot combines
 
 Football Copilot currently brings together:
 
@@ -16,10 +16,12 @@ Football Copilot currently brings together:
 - feature engineering
 - Poisson regression models
 - expected-goal estimates
+- observed xG data pipelines
 - 1X2 match probabilities
 - exact-score probabilities
 - promoted-team cold-start handling
 - historical walk-forward validation
+- out-of-time model validation
 - live prospective model evaluation
 - benchmark comparison
 - local LLM inference using Ollama
@@ -34,15 +36,19 @@ The football model generates the underlying quantitative predictions. The AI lay
 
 # 2026/27 Live Experiment
 
-The 2026/27 Premier League season is being used as a prospective test of the current production model, Model 2.
+The 2026/27 Premier League season is being used as a prospective test of the current production model, **Model 2**.
 
-The key principle is simple:
+The key principle is:
 
 > Predictions are frozen before results are known and evaluated afterwards.
 
-This is important because historical backtesting alone can give an overly optimistic view of a model.
+Historical backtesting alone can give an overly optimistic view of a model.
 
-Prospective testing provides a more realistic measure of how the model behaves on genuinely unseen future matches.
+Prospective testing provides a stronger test of how the model behaves on genuinely unseen future matches.
+
+Model 2 is therefore frozen through the initial five-Gameweek monitoring period.
+
+It is not being retrospectively changed because of results observed during the live experiment.
 
 ---
 
@@ -50,32 +56,28 @@ Prospective testing provides a more realistic measure of how the model behaves o
 
 Before the live experiment, Model 2 demonstrated historical walk-forward performance of approximately:
 
-- 52.7% 1X2 accuracy
-- 0.993 Log Loss
-- 0.593 Brier Score
+- **52.69% 1X2 Accuracy**
+- **0.9927 Log Loss**
+- **0.5927 Brier Score**
 
-Model 2 was therefore selected as the frozen production baseline for the live experiment.
-
-The model is not being retrospectively changed to improve already-observed Gameweek results.
+Model 2 was selected as the frozen production baseline for the live experiment.
 
 ---
 
-## Gameweek 1
+# Gameweek 1
 
-The first ten live predictions produced:
+The first ten prospective predictions produced:
 
 - 10 matches
 - 5 correct 1X2 predictions
-- 50.0% accuracy
-- 1.0212 Log Loss
-- 0.6109 Brier Score
+- **50.0% Accuracy**
+- **1.0212 Log Loss**
+- **0.6109 Brier Score**
 - 0 exact scores
 - 1 actual draw
 - 0 predicted draws
 
-A notable behaviour was also identified.
-
-Eight of the ten fixtures had **1-1 as the model's modal exact scoreline**, despite none of the matches actually finishing 1-1.
+Eight of the ten fixtures had **1-1 as the model's modal exact scoreline**, despite none actually finishing 1-1.
 
 Simple historical-frequency and home-win baselines outperformed Model 2 during GW1, although the Gameweek contained an unusually high seven home victories.
 
@@ -83,15 +85,15 @@ No model changes were made.
 
 ---
 
-## Gameweek 2
+# Gameweek 2
 
-The second ten live predictions produced:
+The second ten prospective predictions produced:
 
 - 10 matches
 - 5 correct 1X2 predictions
-- 50.0% accuracy
-- 1.0615 Log Loss
-- 0.6378 Brier Score
+- **50.0% Accuracy**
+- **1.0615 Log Loss**
+- **0.6378 Brier Score**
 - 2 exact scores
 - 3 actual draws
 - 0 predicted draws
@@ -104,14 +106,14 @@ Eight of the ten predictions again had **1-1 as their modal exact scoreline**.
 
 ---
 
-## Position after two Gameweeks
+## Position after two completed Gameweeks
 
 After 20 prospective fixtures:
 
 - 10 correct 1X2 predictions
-- 50.0% cumulative accuracy
-- 1.0414 cumulative Log Loss
-- 0.6243 cumulative Brier Score
+- **50.0% cumulative Accuracy**
+- **1.0414 cumulative Log Loss**
+- **0.6243 cumulative Brier Score**
 - 2 exact scores
 - 4 actual draws
 - 0 predicted draws
@@ -129,31 +131,66 @@ However, the combination of:
 
 provided a clear modelling question that could be investigated against a much larger historical sample.
 
-This triggered the first challenger experiment.
+This triggered a series of controlled challenger experiments.
 
 ---
 
-# Model Development & Experiments
+# Gameweek 3
 
-The live experiment is not being used to tune Model 2 after every Gameweek.
+Following completion of Models 3A through 5, development returned to the prospective experiment.
 
-Instead, unusual behaviours observed prospectively are used to generate hypotheses.
+Model 2 remained completely unchanged.
 
-Those hypotheses can then be tested independently against historical unseen data before any challenger is considered for live shadow deployment.
+The official GW3 predictions were generated and frozen on **3 September 2026**, before the first fixture.
 
-The process is:
+During preparation, the prediction pipeline initially detected a stale GW2 fixture snapshot.
+
+The run was stopped before any official predictions were created.
+
+The correct GW3 fixtures were then retrieved and validated, followed by a dry run before the official snapshot was generated.
+
+The frozen GW3 snapshot contains:
+
+- 10 fixtures
+- 10 successful predictions
+- 0 failures
+- 3 fixtures using promoted-team cold-start priors
+- 0 predicted 1X2 draws
+- 6 modal 1-1 scorelines
+
+The official snapshot is:
+
+`data/live/predictions/2026_27_gw03_predictions.csv`
+
+It was committed and pushed to GitHub before GW3 began, creating an auditable prospective record.
+
+GW3 will not be evaluated until the matches have been completed.
+
+---
+
+# Model Development Approach
+
+The live experiment is **not** being used to tune Model 2 after every Gameweek.
+
+Instead:
 
 **Observe → Hypothesise → Test → Evaluate → Decide**
 
-This preserves the integrity of the frozen live experiment while allowing model development to continue.
+Unusual behaviour observed prospectively can generate a modelling hypothesis.
+
+That hypothesis is then investigated separately against historical unseen data.
+
+Only evidence of genuine improvement can justify replacing the frozen baseline.
+
+This allows model research to continue without contaminating the prospective experiment.
 
 ---
 
-## Model 2 - Frozen Baseline
+# Model 2 - Frozen Champion
 
-Model 2 remains the official production prediction model.
+Model 2 remains the official prediction model.
 
-It uses engineered features covering areas including:
+It uses engineered features covering:
 
 - recent team performance
 - longer-term form
@@ -164,265 +201,102 @@ It uses engineered features covering areas including:
 
 Separate Poisson regression models estimate expected home and away goals.
 
-Those expected goals are converted into an independent Poisson score probability matrix.
-
-The score matrix is then aggregated into:
+These estimates create a score-probability matrix which is aggregated into:
 
 - Home probability
 - Draw probability
 - Away probability
 
-The highest of these three probabilities becomes the predicted 1X2 outcome.
+The highest probability becomes the predicted 1X2 result.
 
 Separately, the individual score cell with the highest probability becomes the modal exact scoreline.
 
-This distinction became particularly important during the Model 3A investigation.
+This explains why **1-1 can be the most likely individual scoreline while Home or Away remains the predicted overall result**.
 
 ---
 
-# Why Model 3A Was Investigated
+# Challenger Experiments
 
-The first 20 live predictions exposed an apparent contradiction.
+Following the behaviour observed during GW1 and GW2, four challenger experiments were completed.
 
-Model 2 frequently selected 1-1 as the single most likely exact score while never selecting Draw as the most likely overall 1X2 outcome.
-
-This is mathematically possible because the two predictions are calculated differently.
-
-A modal scoreline considers one individual score cell.
-
-A 1X2 prediction aggregates many scorelines.
-
-For example, 1-1 can be the single most likely score while the combined probability of all home-win scorelines is greater than the combined probability of all draw scorelines.
-
-Nevertheless, the scale of the behaviour warranted investigation.
+They deliberately tested increasingly different explanations for Model 2's limitations.
 
 ---
 
 # Model 3A - Dixon-Coles
 
-## Hypothesis
+## Question
 
-The hypothesis was:
+Could Model 2's independent Poisson assumptions be causing the unusual concentration of low-scoring results and its failure to predict draws?
 
-> Model 2's independent Poisson formulation may inadequately represent dependence between home and away scoring in low-scoring football matches. A Dixon-Coles adjustment may improve the scoreline distribution and draw probability calibration without sacrificing overall probability quality.
+A Dixon-Coles correction was added while keeping Model 2's underlying expected-goal estimates unchanged.
 
-Dixon-Coles was relevant because it adjusts probabilities associated with four low-scoring results:
+This created a controlled experiment in which the main change was the treatment of low-scoring results such as:
 
 - 0-0
 - 1-0
 - 0-1
 - 1-1
 
----
+## Historical result
 
-## Controlled experiment
+Across 1,100 unseen historical fixtures:
 
-Rather than creating a completely different model, Model 3A was deliberately designed as a controlled challenger.
-
-The architecture was:
-
-**Model 2 features**
-
-↓
-
-**Model 2 home and away Poisson regressors**
-
-↓
-
-**Home xG + Away xG**
-
-↓
-
-**Independent Poisson probability matrix = Model 2**
-
-↓
-
-**Dixon-Coles correction = Model 3A**
-
-↓
-
-**H / D / A probabilities + modal score**
-
-This meant Model 2 and Model 3A used exactly the same expected-goal estimates.
-
-The only experimental change was the Dixon-Coles probability correction.
-
-This allowed the hypothesis to be tested without simultaneously changing feature engineering, expected-goal modelling or the live production model.
-
----
-
-# Model 3A Historical Test
-
-Model 3A was evaluated using walk-forward testing.
-
-For each test season, only earlier seasons were available for training.
-
-The evaluation covered:
-
-| Test Season | Training Seasons |
-|---|---|
-| 2023/24 | 2021/22 + 2022/23 |
-| 2024/25 | 2021/22 to 2023/24 |
-| 2025/26 | 2021/22 to 2024/25 |
-
-This produced **1,100 unseen historical test matches**.
-
-The Dixon-Coles rho parameter was also estimated from training data only.
-
-The fitted values were:
-
-| Test Season | Rho |
-|---|---:|
-| 2023/24 | 0.03331 |
-| 2024/25 | 0.01572 |
-| 2025/26 | 0.01519 |
-
----
-
-# Model 3A Results
-
-## Overall comparison
-
-| Metric | Model 2 | Model 3A Dixon-Coles |
-|---|---:|---:|
-| 1X2 Accuracy | 52.18% | 52.18% |
+| Metric | Model 2 | Model 3A |
+| --- | ---: | ---: |
+| Accuracy | 52.18% | 52.18% |
 | Log Loss | 1.0037 | 1.0041 |
 | Brier Score | 0.5999 | 0.6001 |
-| Predicted Draws | 0 | 0 |
-| Predicted Draw Rate | 0.00% | 0.00% |
-| Actual Draws | 268 | 268 |
-| Actual Draw Rate | 24.36% | 24.36% |
-| Draw Recall | 0.00% | 0.00% |
-| Mean P(Draw) | 22.81% | 22.35% |
-| Modal 1-1 Predictions | 783 | 710 |
-| Modal 1-1 Rate | 71.18% | 64.55% |
+| Predicted draws | 0 | 0 |
+| Modal 1-1 rate | 71.18% | 64.55% |
 
-There were 124 actual 1-1 results in the 1,100-match test sample.
+Dixon-Coles reduced the excessive concentration of modal 1-1 predictions.
 
-The actual 1-1 rate was therefore **11.27%**.
+However, it did not improve Accuracy, Log Loss, Brier Score or Draw classification.
+
+**Decision: REJECT Model 3A.**
 
 ---
 
-## What Dixon-Coles changed
+# Draw Diagnostic
 
-Dixon-Coles had a measurable effect on the exact-score distribution.
+The Model 3A result led to a deeper investigation of Model 2's draw probabilities.
 
-The modal 1-1 rate fell from:
+Across the same 1,100 historical fixtures:
 
-**71.18% → 64.55%**
+- actual Draw rate: **24.36%**
+- mean predicted Draw probability: **22.81%**
+- predicted Draw outcomes: **0**
 
-This supports the idea that low-score dependence contributes to the unusual score probability distribution.
+This revealed an important distinction.
 
-However, the rate remained substantially above the actual historical 1-1 rate of 11.27%.
+Model 2 was not dramatically underestimating the **aggregate probability** of draws.
 
-More importantly, the adjustment did not solve the 1X2 draw problem.
+The bigger problem was **discrimination**.
 
-Model 2:
+Draw probability rarely became larger than both Home and Away probability for an individual fixture.
 
-**0 predicted draws from 1,100 matches**
-
-Model 3A:
-
-**0 predicted draws from 1,100 matches**
-
-Actual:
-
-**268 draws from 1,100 matches**
-
-The Dixon-Coles adjustment therefore changed the scoreline distribution without addressing the underlying Draw classification behaviour.
+This suggested that simply increasing Draw probabilities might not solve the problem.
 
 ---
 
-## Probability quality
+# Model 3B - Draw Calibration
 
-The primary promotion criteria were Log Loss and Brier Score alongside competitive 1X2 accuracy.
+## Question
 
-Model 3A did not improve these measures.
+Were Model 2's Draw probabilities systematically too low?
 
-Accuracy:
+Model 3B fitted a multiplier to Model 2's Draw probability using historical training data only.
 
-**52.18% → 52.18%**
+The average fitted multiplier was approximately:
 
-Log Loss:
+**0.992**
 
-**1.0037 → 1.0041**
+In other words, the optimisation process effectively said:
 
-Brier Score:
+> Do not materially adjust the Draw probability.
 
-**0.5999 → 0.6001**
-
-The differences are small, but there is no evidence of improved probability quality.
-
----
-
-# Model 3A Decision
-
-**Status: Historical challenger tested**
-
-**Outcome: Rejected for shadow promotion**
-
-The original hypothesis is therefore **partially rejected**.
-
-Dixon-Coles reduced the excessive concentration of modal 1-1 predictions, suggesting low-score dependence plays some role in that behaviour.
-
-However:
-
-- the zero-draw classification problem remained
-- accuracy did not improve
-- Log Loss became marginally worse
-- Brier Score became marginally worse
-
-Model 3A will therefore not replace Model 2 and will not currently be promoted into prospective shadow testing.
-
-This is an important part of the project.
-
-A challenger should not be promoted simply because it is more sophisticated or because one aspect of its output looks more realistic.
-
-It must demonstrate measurable improvement.
-
----
-
-# Next Investigation
-
-The Model 3A result has narrowed the modelling question.
-
-The next investigation will examine the relationship between:
-
-- home xG
-- away xG
-- the gap between home and away xG
-- total expected goals
-- predicted draw probability
-- actual draw frequency
-- probability calibration
-- the conditions under which Draw can become the highest-probability 1X2 outcome
-
-The purpose is to diagnose the behaviour before choosing another model architecture.
-
-The evidence from that investigation will determine the design of the next challenger.
-
-Model 2 remains frozen as the official live model.
-
----
-
-## Model 3B: Draw Calibration
-
-Following the Dixon-Coles experiment, the next investigation tested whether Model 2 contained useful information about draw likelihood but systematically positioned Draw too low relative to Home and Away.
-
-Model 3B applied a training-fitted multiplier to Model 2's Draw probability before renormalising the Home / Draw / Away probabilities.
-
-The calibration was fitted only using historical training data within the walk-forward process.
-
-Across the three historical test periods, the fitted multipliers were:
-
-- 2023/24: 0.9824
-- 2024/25: 0.9820
-- 2025/26: 1.0117
-- Mean: approximately 0.992
-
-The optimiser therefore effectively indicated that Model 2's aggregate Draw probabilities did not require systematic upward adjustment.
-
-Across 1,100 historical test fixtures:
+Across 1,100 historical fixtures:
 
 | Metric | Model 2 | Model 3B |
 | --- | ---: | ---: |
@@ -433,208 +307,473 @@ Across 1,100 historical test fixtures:
 
 **Decision: REJECT Model 3B.**
 
-The experiment provided evidence that globally increasing Draw probability would not solve the underlying problem.
+Artificially increasing Draw probabilities was not supported by the historical evidence.
 
 ---
 
-## Model 4: Direct 1X2 Gradient Boosting
+# Model 4 - Direct 1X2 Gradient Boosting
 
-Following Models 3A and 3B, the project deliberately moved to a substantially different modelling architecture rather than continuing with incremental Poisson adjustments.
+## Question
 
-Model 4 removed the requirement to derive Home / Draw / Away probabilities from independent Poisson goal distributions.
+Was the Poisson architecture itself the constraint?
 
-Instead, it used a gradient-boosted multiclass classifier to predict the match outcome directly.
+Model 4 made a much larger structural change.
 
-Additional features included:
+Instead of:
 
-- leakage-safe pre-match Elo
+**football features → expected goals → Poisson → Home / Draw / Away**
+
+Model 4 attempted:
+
+**football features → direct Home / Draw / Away prediction**
+
+A gradient-boosted classifier was used with additional engineered information including:
+
+- leakage-safe Elo
 - Elo difference
 - relative team strength
 - form acceleration
 - attack and defence trends
 - nonlinear feature interactions
 
-### Pre-agreed success threshold
+## Pre-agreed success hurdle
 
-The performance hurdle was defined before running the experiment.
+Before testing Model 4, the required performance was defined as:
 
-| Metric | Model 2 reference | Model 4 target |
-| --- | ---: | ---: |
-| Accuracy | 52.18% | >= 54.00% |
-| Log Loss | 1.0037 | <= 0.980 |
-| Brier Score | 0.5999 | <= 0.585 |
+| Metric | Required |
+| --- | ---: |
+| Accuracy | >= 54.00% |
+| Log Loss | <= 0.980 |
+| Brier Score | <= 0.585 |
 
-### Results
+## Result
 
-The controlled walk-forward backtest covered 1,100 test fixtures.
+Across the controlled 1,100-match walk-forward test:
 
 | Metric | Model 2 | Model 4 |
 | --- | ---: | ---: |
-| Accuracy | 52.18% | 51.27% |
-| Log Loss | 1.0037 | 1.0319 |
-| Brier Score | 0.5999 | 0.6158 |
+| Accuracy | **52.18%** | 51.27% |
+| Log Loss | **1.0037** | 1.0319 |
+| Brier Score | **0.5999** | 0.6158 |
 
-Model 4 failed every pre-agreed promotion threshold.
+Model 4 did begin predicting some draws:
 
-It also underperformed Model 2 on Accuracy, Log Loss and Brier Score in each of the three historical test seasons.
+- 268 actual draws
+- 24 predicted draws
+- 7 correctly identified
+- 2.61% Draw recall
+- 29.17% Draw precision
 
-### Draw behaviour
-
-Model 4 did begin predicting draws:
-
-- Actual draws: 268
-- Model 4 predicted draws: 24
-- Correct draw predictions: 7
-- Draw recall: 2.61%
-- Draw precision: 29.17%
-
-This was an important result.
-
-The direct classifier changed the zero-draw behaviour seen in Model 2, but doing so did not improve overall predictive performance.
+However, overall predictive performance deteriorated.
 
 **Decision: REJECT Model 4.**
 
-Model 2 remains the frozen live baseline.
+This suggested that continuing to change algorithms while using essentially the same underlying football information was unlikely to deliver the required improvement.
 
 ---
 
-## What Models 3A–4 tell us
+# Model 5 - Observed xG Enrichment
 
-The experiments tested increasingly substantial explanations for the behaviour identified during the live 2026/27 experiment.
+Model 5 therefore changed the research question.
 
-### Model 3A — Dixon-Coles
+Instead of asking:
 
-**Question:** Is low-score dependence the problem?
+> Which algorithm should we try next?
 
-**Result:** The 1-1 concentration reduced, but overall predictive performance did not improve.
+the project asked:
 
-**Decision:** Rejected.
+> Can genuinely better football information improve Model 2?
 
-### Model 3B — Draw Calibration
-
-**Question:** Are Model 2's Draw probabilities simply too low?
-
-**Result:** The fitted adjustment was effectively neutral and produced no practical improvement.
-
-**Decision:** Rejected.
-
-### Model 4 — Direct 1X2 Gradient Boosting
-
-**Question:** Is the Poisson architecture itself the constraint?
-
-**Result:** A direct nonlinear classifier incorporating Elo and additional relative-strength information performed materially worse.
-
-**Decision:** Rejected.
-
-Together, these experiments suggest that further algorithm changes using essentially the same underlying match-history information are unlikely to deliver the material improvement being sought.
+Model 5 retained the existing Model 2 Poisson architecture but enriched it with genuine observed expected-goals data.
 
 ---
 
-## Next phase: Data Enrichment
+## Building the xG data pipeline
 
-The next phase changes the research question.
+The historical xG source was a free **Kaggle dataset containing FBref-derived Premier League match data** covering 2021/22 through 2024/25.
 
-Rather than:
+The historical pipeline was:
 
-> Which algorithm should be tried next?
+**FBref-derived data**
 
-Football Copilot will investigate:
+↓
 
-> Can genuinely richer football information improve predictive performance beyond Model 2?
+**Kaggle dataset**
 
-The first priority is **genuine expected-goals data**.
+↓
 
-Potential enriched information includes:
+**Football Copilot fixture reconciliation**
 
-- rolling xG for
-- rolling xG against
+↓
+
+**Leakage-safe xG feature engineering**
+
+↓
+
+**Model 5**
+
+All **1,520 Premier League fixtures** across those four seasons were successfully reconciled with Football Copilot's existing match history.
+
+The xG data was then converted into 14 pre-match features covering areas including:
+
+- 5-match xG created
+- 5-match xG conceded
+- 10-match xG created
+- 10-match xG conceded
 - xG difference
-- home and away xG strength
-- 5-match xG form
-- 10-match xG form
-- xG trend and acceleration
-- goals versus xG over/underperformance
+- attacking xG trends
+- defensive xG trends
+
+Every rolling feature was shifted so that the xG generated in the match being predicted could **never** be used to predict that match.
+
+Model 5 therefore became:
+
+**Model 2's existing 25 features + 14 observed-xG features → existing Poisson architecture**
+
+This allowed the project to isolate the value of **better information** rather than simultaneously changing both the data and modelling algorithm.
+
+---
+
+# Model 5 Historical Test
+
+Model 5 was first evaluated across a controlled 730-fixture historical cohort.
+
+Before testing, the promotion hurdle was defined as:
+
+- Accuracy >= 54.5%
+- Log Loss <= 0.975
+- Brier Score <= 0.580
+- improve both Log Loss and Brier Score versus Model 2
+
+## Result
+
+| Metric | Model 2 | Model 5 |
+| --- | ---: | ---: |
+| Accuracy | 53.5616% | **54.5205%** |
+| Log Loss | 0.9867 | **0.9731** |
+| Brier Score | 0.5881 | **0.5786** |
+
+Model 5 passed every historical promotion criterion.
+
+**Decision: PROMOTE Model 5 to stronger out-of-time validation.**
+
+Crucially, it was **not** immediately declared the new production model.
+
+---
+
+# Model 5 Out-of-Time Test
+
+The next test was deliberately harder.
+
+The entire **2025/26 Premier League season** was treated as future data that had not been used in the historical Model 5 evaluation.
+
+The original Kaggle/FBref-derived xG dataset ended at 2024/25.
+
+A second free source was therefore required.
+
+Football Copilot used **Understat** to obtain xG for all 380 Premier League matches in 2025/26.
+
+---
+
+## FBref / Understat bridge
+
+FBref and Understat do not calculate xG identically.
+
+Simply joining the two sources would therefore have introduced a change in measurement scale between the historical and future datasets.
+
+The overlapping 2024/25 season was used as a calibration bridge.
+
+The relationship between Understat and the FBref-derived historical xG was estimated using 2024/25 only.
+
+The resulting transformation was then frozen and applied to the 2025/26 Understat data.
+
+The pipeline therefore became:
+
+**2021/22–2024/25**
+
+FBref-derived xG via Kaggle
+
+↓
+
+historical xG feature engineering
+
+↓
+
+Model 5 development
+
+and:
+
+**2025/26**
+
+Understat xG
+
+↓
+
+FBref/Understat calibration bridge
+
+↓
+
+cross-season team history
+
+↓
+
+leakage-safe xG features
+
+↓
+
+untouched out-of-time Model 5 evaluation
+
+The feature pipeline also preserved legitimate previous-season team history rather than incorrectly resetting rolling xG information at the season boundary.
+
+---
+
+# Model 5 Final Result
+
+The locked 2025/26 evaluation cohort contained **370 fixtures**.
+
+The pre-agreed out-of-time criterion required Model 5 to:
+
+- improve Log Loss
+- improve Brier Score
+- avoid an Accuracy deterioration greater than 1 percentage point
+
+The result was:
+
+| Metric | Model 2 | Model 5 |
+| --- | ---: | ---: |
+| Accuracy | **49.4595%** | 47.8378% |
+| Log Loss | 1.0375 | **1.0323** |
+| Brier Score | 0.6233 | **0.6196** |
+
+Model 5 continued to produce slightly better probability estimates.
+
+However, Accuracy deteriorated by:
+
+**1.62 percentage points**
+
+This exceeded the pre-agreed tolerance.
+
+**Decision: FAIL OUT-OF-TIME PROMOTION.**
+
+**Model 5 is not promoted over Model 2.**
+
+The 2025/26 holdout will not now be repeatedly tuned against and subsequently presented as untouched validation.
+
+---
+
+# What Model 5 taught us
+
+Model 5 was important despite being rejected.
+
+It demonstrated that observed xG contains **incremental predictive information**.
+
+It improved all three primary metrics historically and continued to improve Log Loss and Brier Score on genuinely future data.
+
+However, that improvement did not translate into sufficiently robust 1X2 classification accuracy.
+
+This demonstrates why:
+
+> A better historical backtest is not sufficient evidence to replace a production model.
+
+Model 5 also established an end-to-end external football-data pipeline incorporating:
+
+- free external data acquisition
+- Kaggle
+- FBref-derived data
+- Understat
+- fixture reconciliation
+- cross-source calibration
+- feature engineering
+- leakage prevention
+- cross-season history
+- historical validation
+- out-of-time validation
+
+---
+
+# What Models 3A–5 Have Taught Us
+
+The challenger programme tested progressively different explanations for Model 2's limitations.
+
+### Model 3A
+
+**Question:** Is low-score Poisson dependence the problem?
+
+**Result:** Scoreline shape changed, but predictive performance did not improve.
+
+**Decision:** Rejected.
+
+### Model 3B
+
+**Question:** Are Draw probabilities simply too low?
+
+**Result:** The data did not support a meaningful Draw adjustment.
+
+**Decision:** Rejected.
+
+### Model 4
+
+**Question:** Is the Poisson architecture itself the problem?
+
+**Result:** Direct gradient-boosted 1X2 prediction performed worse.
+
+**Decision:** Rejected.
+
+### Model 5
+
+**Question:** Does genuinely richer xG information improve Model 2?
+
+**Result:** Strong historical improvement and modest future probability improvement, but insufficient out-of-time 1X2 accuracy.
+
+**Decision:** Not promoted.
+
+---
+
+# Current Modelling Decision
+
+The conclusion is **not** to immediately create Model 6.
+
+Models 3A through 5 provide increasing evidence that repeatedly changing algorithms or adding features until a backtest improves risks overfitting rather than producing a model that genuinely generalises.
+
+Model 2 therefore remains the:
+
+**Frozen Champion**
+
+through Gameweek 5.
+
+The immediate priority returns to the prospective 2026/27 experiment.
+
+---
+
+# What Happens After Gameweek 5?
+
+After GW5, Football Copilot will have approximately **50 genuinely prospective Premier League predictions**.
+
+Instead of immediately asking:
+
+> What model should we try next?
+
+the project will ask:
+
+> Where specifically does Model 2 succeed and fail?
+
+A structured failure analysis will examine areas such as:
+
+- prediction confidence
+- close Home/Away probabilities
+- Draw behaviour
+- promoted teams
+- home and away effects
+- predicted xG differences
+- disagreement with market benchmarks
+- situations where xG changes the probability distribution
+- other identifiable match characteristics
+
+This creates an evidence-based **failure map**.
+
+Only then will the next modelling hypothesis be selected.
+
+---
+
+# Future Data Enrichment
+
+If the GW1–GW5 evidence indicates that additional information is required, Football Copilot will prioritise **free and reproducible data**.
+
+Potential future enrichment includes:
+
+- rest days
+- fixture congestion
+- matches played over previous 7/14 days
+- richer home/away form
 - shots
 - shots on target
-- chance-quality information
-- player availability and line-ups where practical
-- richer team-strength signals
+- richer xG signals
+- Elo and other team-strength measures
+- player-level xG where reliable free coverage exists
+- player availability where reliable free coverage exists
 
-Elo will remain a candidate input because Model 4's feature analysis showed that Elo difference contained useful predictive signal.
+Paid football-data feeds are not currently part of the project.
 
-A new challenger will only be built once genuinely new predictive information has been introduced.
+A core design constraint remains:
 
-Model 2 remains frozen for the official 2026/27 live experiment while this research takes place independently.
+> Can a credible football AI system be built using free data, open-source software and local AI?
+
+Any future challenger must therefore be based on:
+
+**clear hypothesis + genuinely new information + leakage-safe testing + out-of-sample evidence**
+
+rather than model complexity for its own sake.
 
 ---
 
-# Documentation
+# Experimental Methodology
 
-The project documentation is split between the GitHub repository, the public development journal and this Wiki.
+Each live Gameweek follows the same process:
 
-The repository contains the implementation, model code, prediction pipeline and evaluation scripts.
+1. Retrieve upcoming Premier League fixtures.
+2. Validate teams against the Football Copilot data model.
+3. Generate Model 2 predictions.
+4. Run validation/dry-run checks.
+5. Freeze the official prediction snapshot before matches are played.
+6. Publish and commit the predictions.
+7. Retrieve actual results after the Gameweek.
+8. Evaluate the frozen predictions.
+9. Calculate Accuracy, Log Loss, Brier Score and goal prediction errors.
+10. Compare Model 2 against simple baselines.
+11. Update cumulative season performance.
+12. Record diagnostics and modelling hypotheses.
 
-The public journal records the live 2026/27 experiment Gameweek by Gameweek.
-
-The Wiki explains the concepts, modelling decisions, experiments and terminology behind the project.
-
-This separation keeps the live record distinct from the more permanent technical documentation.
+This maintains an auditable separation between **prediction** and **evaluation**.
 
 ---
 
 # Development Roadmap
 
-## V1 - Live prediction platform
+## V1 - Football Copilot
 
 **Status: In progress**
 
-- build football analytics tools
-- build conversational interface
-- establish Model 2
-- introduce promoted-team cold-start handling
-- generate frozen Gameweek predictions
-- evaluate predictions prospectively
-- compare against simple baselines
-- maintain cumulative season performance
+Build the football analytics copilot from first principles, including:
 
-Model 2 remains frozen through the initial live evaluation period.
+- historical analytics
+- conversational football queries
+- prediction capability
+- probabilistic score modelling
+- promoted-team cold-start handling
+- validation
+- frozen live predictions
+- prospective evaluation
+- benchmark comparison
+
+The immediate V1 priority is completing the initial **GW1–GW5 prospective monitoring period** using frozen Model 2.
 
 ---
 
-## V1.5 - Model improvement
+## V1.5 - Model Improvement & Data Enrichment
 
 **Status: In progress**
 
-Model development can continue while the official Model 2 predictions remain frozen.
+Completed experiments:
 
-### Model 3A - Dixon-Coles
+- Model 3A - Dixon-Coles: **Rejected**
+- Model 3B - Draw calibration: **Rejected**
+- Model 4 - Direct 1X2 gradient boosting: **Rejected**
+- Model 5 - Observed xG enrichment: **Historical pass / out-of-time fail**
 
-**Status: Completed**
-
-Result:
-
-**Rejected for shadow promotion**
-
-Dixon-Coles reduced modal 1-1 concentration but failed to improve probability quality or Draw classification.
-
-### Next
-
-Draw/xG diagnostics and probability-calibration investigation.
-
-The evidence from this stage will determine the next challenger rather than selecting a new model in advance.
+The next modelling decision will be made **after GW5 failure analysis**, rather than selecting Model 6 in advance.
 
 ---
 
-## V2 - Agent orchestration
+## V2 - Agent Orchestration
 
-Planned evolution towards a more structured agent architecture using technologies such as LangChain and LangGraph.
+Refactor Football Copilot using technologies such as **LangChain and LangGraph**.
 
-The objective is to introduce clearer:
+The objective is to explore:
 
-- model/tool abstraction
+- structured tool orchestration
 - state management
-- agent orchestration
-- persistence
+- persistent analytical state
+- specialised football analytics agents
 - execution flows
 - retries
 - human-in-the-loop capabilities
@@ -647,15 +786,17 @@ The existing football analytics and prediction tools remain reusable components 
 
 Containerise the appropriate application services and deploy them to a cloud environment.
 
-The architecture should treat the LLM as a replaceable inference service rather than tightly coupling the application to a particular model.
+The architecture should treat the LLM as a **replaceable inference service** rather than tightly coupling Football Copilot to a particular model.
+
+The project should continue to favour open-source and free/low-cost technology wherever practical.
 
 ---
 
-## V4 - FPL extension
+## V4 - FPL Extension
 
 A possible later extension is an FPL advisory capability.
 
-This would introduce player-level data and potentially include:
+This could introduce player-level information covering:
 
 - player performance
 - fixtures
@@ -665,7 +806,27 @@ This would introduce player-level data and potentially include:
 - squad optimisation
 - fixture difficulty
 
-The FPL layer should consume the core match forecasting capability rather than becoming a separate unrelated project.
+The FPL capability should consume the core Football Copilot analytics and forecasting platform rather than becoming an unrelated application.
+
+---
+
+# Documentation
+
+The project documentation is split between the GitHub repository, public development journal and Wiki.
+
+**Repository**
+
+Contains implementation, modelling code, data pipelines, prediction pipeline and evaluation scripts.
+
+**Development journal**
+
+Records the live 2026/27 experiment Gameweek by Gameweek.
+
+**Wiki**
+
+Explains the concepts, modelling decisions, experiments and terminology behind the project.
+
+This separation keeps the auditable live record distinct from the more permanent technical explanation.
 
 ---
 
@@ -675,42 +836,34 @@ Football Copilot is deliberately being developed incrementally.
 
 The objective is not to add complexity for its own sake.
 
-Each significant change should answer a specific question and be evaluated against evidence.
-
-The Model 3A experiment demonstrates this principle:
+Every significant change should follow:
 
 **Observation**
-
-Model 2 displayed unusual live draw and modal-score behaviour.
 
 ↓
 
 **Hypothesis**
 
-Independent Poisson low-score dependence might be contributing to the behaviour.
-
 ↓
 
 **Controlled experiment**
 
-Add Dixon-Coles while holding Model 2 expected goals constant.
-
 ↓
 
-**Historical walk-forward evaluation**
-
-Test on 1,100 unseen matches.
+**Out-of-sample evaluation**
 
 ↓
 
 **Evidence**
 
-Modal 1-1 concentration improved, but Draw classification and probability quality did not.
-
 ↓
 
 **Decision**
 
-Do not promote Model 3A.
+A more sophisticated model is not automatically a better model.
 
-The same evidence-led process will be used for future model development.
+A better historical backtest is not automatically a model that will generalise.
+
+And a failed experiment is still valuable when it narrows the problem and informs the next decision.
+
+The same evidence-led process will continue to guide Football Copilot.
