@@ -612,6 +612,111 @@ Model 3A reduced the modal 1-1 concentration but did not solve the Draw classifi
 
 ---
 
+## Draw Calibration
+
+A method for adjusting a model's predicted probability of a Draw after the underlying probabilities have been generated.
+
+Football Copilot Model 3B tested whether Model 2 systematically positioned Draw too low relative to Home and Away.
+
+The adjustment was fitted from historical training data rather than manually selected.
+
+The resulting multiplier averaged approximately 0.992, indicating that a simple global increase in Draw probability was not supported by the historical evidence.
+
+---
+
+## Model 3B
+
+A controlled challenger designed to test whether Model 2's unusual draw classification behaviour could be improved through probability calibration.
+
+Model 3B retained Model 2's expected-goal and Poisson architecture but applied a training-fitted adjustment to the Draw probability.
+
+Historical controlled results:
+
+- Accuracy: 52.18%
+- Log Loss: 1.0037
+- Brier Score: 0.5999
+- Predicted draws: 0
+
+The model produced no practical improvement and was rejected.
+
+---
+
+## Gradient Boosting
+
+A machine-learning approach that builds a sequence of decision trees, with later stages attempting to improve errors made by earlier stages.
+
+Football Copilot Model 4 used gradient boosting to predict Home / Draw / Away probabilities directly rather than deriving those probabilities from independent Poisson goal distributions.
+
+---
+
+## Elo Rating
+
+A dynamic rating representing relative team strength.
+
+In Football Copilot, Elo is calculated before each fixture and updated only after that fixture's result becomes known.
+
+Model 4 included:
+
+- Home Elo
+- Away Elo
+- Elo difference
+- expected home result
+
+This preserves the pre-match nature of the feature and prevents future results leaking into historical predictions.
+
+---
+
+## Direct 1X2 Model
+
+A model that predicts Home / Draw / Away probabilities directly.
+
+This differs from Model 2, which first predicts expected Home and Away goals and then derives 1X2 probabilities from a Poisson score matrix.
+
+---
+
+## Model 4
+
+A direct gradient-boosted 1X2 challenger tested after Models 3A and 3B.
+
+The model incorporated the existing Model 2 information alongside Elo, relative-strength and form-trend features.
+
+Controlled historical results across 1,100 test fixtures:
+
+- Accuracy: 51.27%
+- Log Loss: 1.0319
+- Brier Score: 0.6158
+- Predicted draws: 24
+- Correct draw predictions: 7
+- Draw recall: 2.61%
+
+It was rejected because it materially underperformed the controlled Model 2 benchmark.
+
+---
+
+## Data Enrichment
+
+The process of introducing genuinely new predictive information into the modelling dataset rather than producing additional transformations of the same underlying information.
+
+Following Models 3A, 3B and 4, data enrichment becomes the next Football Copilot modelling phase.
+
+Expected-goals and related chance-quality data are the first priorities.
+
+---
+
+## Observed xG vs Model-Predicted Expected Goals
+
+These are two different concepts and should not be confused.
+
+**Model 2 expected goals** are goal expectations produced by Football Copilot's own Poisson regression models.
+
+**Observed xG** refers to expected-goals measurements derived from the quality of actual scoring chances in historical matches.
+
+The next data-enrichment phase will investigate observed historical xG as additional pre-match information.
+
+Only information available before the fixture being predicted can be used as a model feature.
+
+---
+
 # Live Prospective Evaluation
 
 Prospective evaluation means generating predictions before future results are known and evaluating them afterwards.
