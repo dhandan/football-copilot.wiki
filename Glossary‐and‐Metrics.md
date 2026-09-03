@@ -1,8 +1,8 @@
 # Football Copilot: Glossary & Metrics
 
-This page explains the main football, statistical and machine-learning terminology used throughout Football Copilot.
+This page explains the main football, statistical, data-engineering and machine-learning terminology used throughout Football Copilot.
 
-The purpose is to make the model evaluation understandable without assuming a specialist data-science background.
+The purpose is to make the model development and evaluation understandable without assuming a specialist data-science background.
 
 ---
 
@@ -42,11 +42,11 @@ Formula:
 
 For example:
 
-5 correct predictions from 10 matches = **50% accuracy**.
+5 correct predictions from 10 matches = **50% Accuracy**.
 
 Accuracy is easy to understand but does not measure how good the underlying probabilities were.
 
-A model predicting a result with 35% confidence and one predicting it with 80% confidence receive the same accuracy score if both are correct.
+A model predicting a result with 35% confidence and one predicting it with 80% confidence receive the same Accuracy score if both are correct.
 
 This is why Football Copilot also measures Log Loss and Brier Score.
 
@@ -88,20 +88,19 @@ Model B:
 - Draw 15%
 - Away 5%
 
-Both models might have selected different outcomes, but Model B receives a particularly large penalty because it assigned only 5% probability to what actually happened.
+Model B receives a particularly large penalty because it assigned only 5% probability to what actually happened.
 
 ## Football Copilot reference
 
-Historical Model 2 performance used for the live experiment is approximately:
+Historical Model 2 production validation performance used for the live experiment is approximately:
 
-**Log Loss: 0.993**
+**Log Loss: 0.9927**
 
-In the controlled Model 3A historical comparison:
+The separate controlled 1,100-match experiments used a recreated Model 2 reference of:
 
-- Model 2: **1.0037**
-- Model 3A: **1.0041**
+**Log Loss: 1.0037**
 
-Model 3A therefore did not improve Log Loss.
+These are different evaluation cohorts and should not be conflated.
 
 ---
 
@@ -125,40 +124,56 @@ Brier Score therefore evaluates the quality of the probability distribution rath
 
 ## Football Copilot reference
 
-Historical Model 2 performance used for the live experiment is approximately:
+Historical Model 2 production validation performance used for the live experiment is approximately:
 
-**Brier Score: 0.593**
+**Brier Score: 0.5927**
 
-In the controlled Model 3A historical comparison:
+The separate controlled 1,100-match experiments used a recreated Model 2 reference of:
 
-- Model 2: **0.5999**
-- Model 3A: **0.6001**
+**Brier Score: 0.5999**
 
-Model 3A therefore did not improve Brier Score.
+These are different evaluation cohorts.
 
 ---
 
 # Expected Goals / xG
 
-Within Football Copilot, expected goals refers to the number of goals the statistical model expects each team to score.
+Expected goals requires an important distinction within Football Copilot.
+
+There are now two different types of expected-goal information in the project:
+
+1. **Model-predicted expected goals**
+2. **Observed xG**
+
+They should not be treated as the same thing.
+
+---
+
+## Model-Predicted Expected Goals
+
+Model 2 predicts the number of goals each team is expected to score using Football Copilot's own engineered pre-match features and Poisson regression models.
 
 For example:
 
-**Home xG: 1.70**
+**Predicted Home Goals: 1.70**
 
-**Away xG: 1.20**
+**Predicted Away Goals: 1.20**
 
-These values are then used to construct a probability distribution over possible exact scores.
+These values are model outputs.
 
-## Important distinction
+They are used to construct the probability distribution over possible exact scores.
 
-Football Copilot's model-generated expected goals should not automatically be interpreted as the same thing as event-level xG produced by specialist football-data providers.
+---
 
-Event-level xG normally estimates the probability of individual shots becoming goals using information about the shot itself.
+## Observed xG
 
-Football Copilot currently predicts expected match goals from historical team-performance features.
+Observed xG represents expected-goals measurements derived from the quality of actual scoring opportunities created during historical matches.
 
-The term xG is therefore being used as a convenient description of the model's expected-goal output.
+It therefore provides information about the quality of chances a team historically created and conceded rather than simply the number of goals that were scored.
+
+Model 5 introduced observed historical xG into Football Copilot as additional **pre-match features**.
+
+The xG from the fixture being predicted is never available to that prediction.
 
 ---
 
@@ -170,7 +185,7 @@ In football modelling, it can be used to estimate probabilities for the number o
 
 If the model estimates:
 
-**Home xG = 1.7**
+**Home expected goals = 1.7**
 
 it can calculate probabilities for the home team scoring:
 
@@ -239,9 +254,9 @@ For Draw:
 
 **P(Draw) = P(0-0) + P(1-1) + P(2-2) + P(3-3) + ...**
 
-For Home, many possible home-winning scorelines are combined.
+For Home, all home-winning scorelines are combined.
 
-For Away, many possible away-winning scorelines are combined.
+For Away, all away-winning scorelines are combined.
 
 Therefore it is mathematically possible for:
 
@@ -249,7 +264,7 @@ Therefore it is mathematically possible for:
 
 while:
 
-**Home is the most likely overall 1X2 outcome.**
+**Home or Away is the most likely overall 1X2 outcome.**
 
 This distinction became a major diagnostic area after the first two Gameweeks of the 2026/27 live experiment.
 
@@ -265,7 +280,17 @@ For example:
 
 A model can therefore assign a substantial probability to Draw without Draw becoming its highest-probability 1X2 outcome.
 
-During the Model 3A historical experiment, Model 2 assigned an average Draw probability of approximately **22.81%**, but Draw was never the highest-probability outcome across the 1,100 test matches.
+Across the controlled 1,100-match historical diagnostic, Model 2 assigned an average Draw probability of approximately:
+
+**22.81%**
+
+The actual Draw rate was:
+
+**24.36%**
+
+Yet Draw was never the highest-probability outcome.
+
+This indicated that the problem was not simply that aggregate Draw probability was dramatically too low.
 
 ---
 
@@ -275,17 +300,15 @@ The percentage of matches for which Draw is the model's highest-probability 1X2 
 
 This is different from average Draw probability.
 
-In the Model 3A historical experiment:
+Across the controlled 1,100-match experiment:
 
 **Model 2 predicted Draw rate: 0.00%**
 
-**Model 3A predicted Draw rate: 0.00%**
-
-The actual historical Draw rate was:
+while the actual historical Draw rate was:
 
 **24.36%**
 
-This discrepancy is now an active area of investigation.
+The distinction between probability calibration and classification became an important part of the subsequent experiments.
 
 ---
 
@@ -297,25 +320,23 @@ Formula:
 
 **Draw Recall = Correctly predicted draws / Actual draws**
 
-During the Model 3A historical experiment there were:
+Across the controlled Model 2 historical sample there were:
 
 **268 actual draws**
 
-Model 2 correctly classified:
+Model 2 classified:
 
 **0**
 
-Model 3A correctly classified:
+as Draw.
 
-**0**
-
-Therefore both had:
+Therefore:
 
 **Draw Recall = 0%**
 
-This does not mean the models assigned zero probability to draws.
+This does not mean Model 2 assigned zero probability to draws.
 
-It means Draw never became the highest of the three Home/Draw/Away probabilities.
+It means Draw never became the highest of the three Home / Draw / Away probabilities.
 
 ---
 
@@ -327,17 +348,9 @@ For goal prediction:
 
 **MAE = average |predicted goals - actual goals|**
 
-Lower is better.
+**Lower is better.**
 
-During the Model 3A experiment, the expected-goal models were deliberately unchanged between Model 2 and Model 3A.
-
-The shared historical MAEs were:
-
-- Home goal MAE: **1.0121**
-- Away goal MAE: **0.8792**
-- Total goal MAE: **1.3037**
-
-Because Model 3A only modified the probability matrix, improvement in these MAE values was not expected.
+Football Copilot uses goal MAE alongside its 1X2 probability metrics to understand how accurately the underlying goal models estimate scoring.
 
 ---
 
@@ -349,11 +362,43 @@ For example:
 
 If a well-calibrated model assigns approximately 30% Draw probability to a large group of comparable matches, approximately 30% of those matches should finish as draws.
 
-Calibration therefore asks a different question from accuracy.
+Calibration therefore asks a different question from Accuracy.
 
-A model can have reasonable classification accuracy while still producing poorly calibrated probabilities.
+A model can have reasonable classification Accuracy while still producing poorly calibrated probabilities.
 
-Probability calibration is one of the areas being investigated following Model 3A.
+It can also improve probability calibration without improving the highest-probability 1X2 classification.
+
+This distinction became particularly important during Model 5.
+
+---
+
+# Probability Quality vs Classification Accuracy
+
+Probability quality and classification Accuracy measure related but different aspects of prediction performance.
+
+For example:
+
+Model A:
+
+- Home 42%
+- Draw 27%
+- Away 31%
+
+Model B:
+
+- Home 38%
+- Draw 30%
+- Away 32%
+
+Suppose the actual result is Draw.
+
+Model B has assigned more probability to the result that actually occurred.
+
+However, both models still classify the fixture as Home because Home remains their highest individual probability.
+
+Model B can therefore have a better Log Loss or Brier Score without producing a more accurate 1X2 classification.
+
+This distinction was important in Model 5's out-of-time evaluation.
 
 ---
 
@@ -398,6 +443,59 @@ The test season was not used to fit the parameter.
 
 ---
 
+# Draw Calibration
+
+Draw calibration is a method for adjusting a model's predicted probability of a Draw after the underlying probabilities have been generated.
+
+Football Copilot Model 3B tested whether Model 2 systematically positioned Draw too low relative to Home and Away.
+
+The adjustment was fitted from historical training data rather than manually selected.
+
+The resulting multiplier averaged approximately:
+
+**0.992**
+
+This indicated that a simple global increase in Draw probability was not supported by the historical evidence.
+
+---
+
+# Gradient Boosting
+
+Gradient boosting is a machine-learning approach that builds a sequence of decision trees, with later stages attempting to improve errors made by earlier stages.
+
+Football Copilot Model 4 used gradient boosting to predict Home / Draw / Away probabilities directly rather than deriving those probabilities from independent Poisson goal distributions.
+
+---
+
+# Elo Rating
+
+Elo is a dynamic rating representing relative team strength.
+
+In Football Copilot, Elo is calculated before each fixture and updated only after that fixture's result becomes known.
+
+Model 4 included information such as:
+
+- Home Elo
+- Away Elo
+- Elo difference
+- expected home result
+
+This preserves the pre-match nature of the feature and prevents future results leaking into historical predictions.
+
+Elo difference was one of Model 4's strongest features and therefore remains a candidate input for future data-enriched challengers.
+
+---
+
+# Direct 1X2 Model
+
+A model that predicts Home / Draw / Away probabilities directly.
+
+This differs from Model 2, which first predicts expected Home and Away goals and then derives 1X2 probabilities from a Poisson score matrix.
+
+Model 4 tested this alternative architecture.
+
+---
+
 # Walk-Forward Validation
 
 A validation method designed to simulate predicting genuinely unseen future data.
@@ -422,15 +520,190 @@ Football Copilot uses walk-forward validation as a key historical evaluation met
 
 ---
 
+# Out-of-Time Validation
+
+Out-of-time validation tests a model on a later period that was not used to develop or select it.
+
+It provides a stronger test of generalisation than repeatedly evaluating alternative models against the same historical sample.
+
+For Model 5:
+
+**Development and historical validation**
+
+used information through 2024/25.
+
+The:
+
+**2025/26 Premier League season**
+
+was then used for a later out-of-time test.
+
+The final locked evaluation cohort contained:
+
+**370 fixtures**
+
+after applying the pre-defined history requirements.
+
+The purpose was to ask:
+
+> Does the improvement found historically continue when the model encounters genuinely later data?
+
+---
+
+# Holdout Set
+
+A holdout is a dataset deliberately kept separate from model development so it can provide a more independent test.
+
+Once a holdout has been examined and its results have influenced modelling decisions, it should not continue to be described as untouched.
+
+Football Copilot used 2025/26 as the Model 5 out-of-time holdout.
+
+After Model 5 was evaluated against it, that season became:
+
+**consumed as a holdout**
+
+Football Copilot will therefore not repeatedly tune Model 5 against 2025/26 and subsequently present performance on that same season as fresh independent validation.
+
+---
+
 # Data Leakage / Look-Ahead Bias
 
 Data leakage occurs when information that would not genuinely have been available when making a prediction enters the model or evaluation.
 
 For example, using end-of-season statistics to predict a match played near the start of that same season would introduce future information.
 
+Similarly, using a match's observed xG to predict the result of that same match would be leakage.
+
 Look-ahead bias can make historical model performance appear artificially strong.
 
-Football Copilot's walk-forward methodology is designed to reduce this risk by ensuring test seasons are not used to train the model predicting them.
+Football Copilot uses chronological training, shifted rolling features and frozen prospective predictions to reduce this risk.
+
+---
+
+# Leakage-Safe Rolling Feature
+
+A rolling feature summarises a team's previous matches over a defined window.
+
+For example:
+
+**5-match average xG created**
+
+can represent the average xG generated by a team across its previous five fixtures.
+
+A rolling feature is leakage-safe only when the match being predicted is excluded from its own feature values.
+
+Conceptually, when predicting Match 10:
+
+**Allowed: Matches 5–9**
+
+**Not allowed: Match 10**
+
+Model 5's xG features were built using prior information only.
+
+---
+
+# Cross-Season History
+
+Team information does not necessarily disappear because the season identifier changes.
+
+For rolling features, Football Copilot can preserve legitimate information from the previous season when predicting early matches in the following season.
+
+For example, an established Premier League team's first fixture of 2025/26 can legitimately use information from its final fixtures of 2024/25.
+
+Those previous-season matches had already occurred and would have been available at prediction time.
+
+This is therefore not future leakage.
+
+Promoted teams remain a special case because equivalent recent Premier League history may not exist.
+
+---
+
+# Fixture Reconciliation
+
+External football datasets may use different:
+
+- team names
+- date formats
+- identifiers
+- competition structures
+- season representations
+
+Fixture reconciliation is the process of matching those external records to Football Copilot's canonical match history.
+
+For Model 5, the historical observed-xG source contained FBref-derived Premier League data obtained through a free Kaggle dataset.
+
+Football Copilot successfully reconciled:
+
+**1,520 / 1,520 Premier League fixtures**
+
+across 2021/22 through 2024/25.
+
+This produced a consistent historical match/xG dataset before feature engineering.
+
+---
+
+# Cross-Source Calibration
+
+Different xG providers can produce different numerical estimates for the same match because their underlying expected-goals models differ.
+
+Therefore:
+
+**1.5 xG from Provider A**
+
+should not automatically be assumed to be directly equivalent to:
+
+**1.5 xG from Provider B**
+
+Model 5 encountered this because the historical Kaggle/FBref-derived dataset ended at 2024/25 while Understat was used for the 2025/26 out-of-time season.
+
+The overlapping 2024/25 season was used to estimate the relationship between the two xG scales.
+
+The resulting transformation was then frozen and applied to the 2025/26 Understat data.
+
+This created a calibration bridge between the historical and future xG sources.
+
+---
+
+# Data Enrichment
+
+Data enrichment means introducing genuinely new predictive information rather than repeatedly applying different algorithms or transformations to essentially the same underlying match-history information.
+
+Following Models 3A, 3B and 4, Football Copilot changed the research question from:
+
+> Which algorithm should be tried next?
+
+to:
+
+> Can genuinely richer football information improve predictive performance beyond Model 2?
+
+Model 5 was the first formal data-enrichment experiment.
+
+---
+
+# Promotion Gate
+
+A promotion gate is a performance requirement defined before a challenger is evaluated.
+
+Its purpose is to reduce the temptation to reinterpret results after seeing them.
+
+For Model 5's historical experiment, the pre-registered hurdle required:
+
+- Accuracy >= 54.5%
+- Log Loss <= 0.975
+- Brier Score <= 0.580
+- improvement in both Log Loss and Brier Score versus Model 2
+
+Model 5 passed this historical gate.
+
+That promoted it to stronger out-of-time validation rather than directly replacing Model 2.
+
+For the 2025/26 out-of-time evaluation, Model 5 was required to:
+
+- improve Log Loss
+- improve Brier Score
+- avoid an Accuracy deterioration greater than 1 percentage point
+
+It failed this second promotion gate.
 
 ---
 
@@ -441,6 +714,30 @@ A prediction saved before the actual match result is known and subsequently left
 Frozen predictions are central to the 2026/27 live experiment.
 
 They provide evidence of what the model genuinely predicted at the time rather than allowing historical predictions to be regenerated after results become available.
+
+---
+
+# Prospective Snapshot
+
+A prospective snapshot is the saved set of predictions created before the outcomes being predicted are known.
+
+A Football Copilot snapshot can preserve information including:
+
+- fixtures
+- predicted probabilities
+- predicted outcomes
+- predicted expected goals
+- modal scorelines
+- cold-start status
+- generation time
+
+This makes it possible to demonstrate exactly what Football Copilot predicted before the matches took place.
+
+For example, the official GW3 snapshot is:
+
+`data/live/predictions/2026_27_gw03_predictions.csv`
+
+It was committed before the first GW3 fixture.
 
 ---
 
@@ -456,17 +753,46 @@ This separation protects the integrity of the live evaluation.
 
 ---
 
+# Champion Model
+
+The Champion is the model currently retained as the official production baseline.
+
+Football Copilot's current Champion is:
+
+**Model 2**
+
+It remains frozen through the initial five-Gameweek 2026/27 prospective evaluation period.
+
+A challenger does not replace the Champion merely because it is more complex or because it performs better on one historical experiment.
+
+---
+
+# Challenger Model
+
+A Challenger is an alternative model tested against the Champion.
+
+Football Copilot has so far formally investigated:
+
+- **Model 3A:** Dixon-Coles low-score correction
+- **Model 3B:** Draw probability calibration
+- **Model 4:** Direct 1X2 gradient boosting
+- **Model 5:** Observed-xG enrichment
+
+None has yet provided sufficient evidence to replace Model 2.
+
+The purpose of a Challenger is to test a specific hypothesis, not simply to create another model.
+
+---
+
 # Shadow Challenger
 
-A candidate model evaluated separately from the official production model.
+A shadow challenger is a candidate model evaluated separately from the official production model.
 
-A shadow challenger can generate predictions or undergo historical evaluation without replacing or modifying the official model.
+It can undergo historical evaluation or potentially generate parallel prospective predictions without replacing the Champion.
 
-The purpose is to compare a proposed improvement against the existing baseline before making a promotion decision.
+This allows evidence to accumulate before a promotion decision is made.
 
-Model 3A was built as a potential shadow challenger.
-
-Historical testing did not meet the promotion criteria, so Model 3A was rejected before prospective shadow deployment.
+Models 3A–5 did not produce sufficient evidence to replace Model 2.
 
 ---
 
@@ -522,30 +848,6 @@ That is why Football Copilot combines historical testing with frozen live predic
 
 ---
 
-# Benchmark
-
-A reference model or rule against which another model is compared.
-
-A model should not be judged only by whether its accuracy sounds impressive.
-
-It should be compared with simpler alternatives.
-
-Football Copilot uses benchmarks including simple historical outcome frequencies and majority-class predictions.
-
----
-
-# Market Benchmark
-
-Bookmaker probabilities provide a particularly demanding benchmark because betting markets incorporate large amounts of information.
-
-Historical Football Copilot analysis found that the market benchmark outperformed the current statistical model.
-
-This is useful rather than problematic.
-
-The purpose of the project is to understand where predictive value exists and where a relatively simple statistical model does not yet capture all available information.
-
----
-
 # Historical Validation
 
 Evaluation using previously completed matches.
@@ -562,18 +864,55 @@ Historical results should not be confused with live prospective results.
 
 ---
 
+# Prospective Evaluation
+
+Prospective evaluation means generating predictions before future results are known and evaluating those exact frozen predictions afterwards.
+
+This provides stronger evidence than simply regenerating predictions against historical data.
+
+Football Copilot began its live prospective evaluation with the 2026/27 Premier League season.
+
+The predictions are frozen before results are evaluated.
+
+---
+
+# Benchmark
+
+A reference model or rule against which another model is compared.
+
+A model should not be judged only by whether its Accuracy sounds impressive.
+
+It should be compared with simpler alternatives.
+
+Football Copilot uses benchmarks including simple historical outcome frequencies and majority-class predictions.
+
+---
+
+# Market Benchmark
+
+Bookmaker probabilities provide a particularly demanding external benchmark because betting markets incorporate large amounts of information.
+
+Historical Football Copilot analysis found that the market benchmark outperformed the current statistical model.
+
+The market is therefore useful as an external comparison rather than automatically being incorporated into the prediction model.
+
+This distinction allows Football Copilot to assess what predictive information its own football model captures independently.
+
+---
+
 # Model 2
 
-Model 2 is the current frozen production prediction model.
+Model 2 is the current frozen Champion.
 
-It extends the earlier football model with a broader set of engineered features covering areas including:
+It uses engineered features covering areas including:
 
 - recent form
-- ten-match form
+- longer-term form
 - venue form
 - season-to-date performance
 - relative strength
-- attacking and defensive performance
+- attacking performance
+- defensive performance
 
 Separate Poisson regressors estimate home and away expected goals.
 
@@ -584,154 +923,225 @@ An independent Poisson score matrix then produces:
 - Draw probability
 - Away probability
 
+Its historical production validation reference is approximately:
+
+- **Accuracy: 52.69%**
+- **Log Loss: 0.9927**
+- **Brier Score: 0.5927**
+
 Model 2 remains the official model for the current live experiment.
 
 ---
 
 # Model 3A
 
-Model 3A is the first formal challenger created from behaviour observed during the 2026/27 live experiment.
+Model 3A tested whether low-score dependence in the independent Poisson architecture was responsible for the unusual Draw and modal-score behaviour.
 
-It applies a Dixon-Coles low-score correction while keeping Model 2's expected-goal estimates unchanged.
+It applied a Dixon-Coles low-score correction while keeping Model 2's expected-goal estimates unchanged.
 
-Historical walk-forward testing covered 1,100 matches.
-
-Results:
+Controlled historical testing covered 1,100 matches.
 
 | Metric | Model 2 | Model 3A |
 |---|---:|---:|
 | Accuracy | 52.18% | 52.18% |
 | Log Loss | 1.0037 | 1.0041 |
 | Brier Score | 0.5999 | 0.6001 |
-| Predicted Draw Rate | 0.00% | 0.00% |
+| Predicted Draws | 0 | 0 |
 | Modal 1-1 Rate | 71.18% | 64.55% |
 
 Model 3A reduced the modal 1-1 concentration but did not solve the Draw classification problem and did not improve the primary probability-quality metrics.
 
-**Status: Rejected for shadow promotion.**
+**Status: Rejected.**
 
 ---
 
-## Draw Calibration
+# Model 3B
 
-A method for adjusting a model's predicted probability of a Draw after the underlying probabilities have been generated.
+Model 3B tested whether Model 2's Draw probabilities were simply positioned too low relative to Home and Away.
 
-Football Copilot Model 3B tested whether Model 2 systematically positioned Draw too low relative to Home and Away.
+It retained Model 2's expected-goal and Poisson architecture but applied a training-fitted adjustment to Draw probability.
 
-The adjustment was fitted from historical training data rather than manually selected.
+The fitted multipliers were:
 
-The resulting multiplier averaged approximately 0.992, indicating that a simple global increase in Draw probability was not supported by the historical evidence.
+- 2023/24: 0.9824
+- 2024/25: 0.9820
+- 2025/26: 1.0117
+- Mean: approximately 0.992
 
----
+Controlled historical results:
 
-## Model 3B
+- Accuracy: **52.18%**
+- Log Loss: **1.0037**
+- Brier Score: **0.5999**
+- Predicted draws: **0**
 
-A controlled challenger designed to test whether Model 2's unusual draw classification behaviour could be improved through probability calibration.
+The data did not support a material global Draw adjustment.
 
-Model 3B retained Model 2's expected-goal and Poisson architecture but applied a training-fitted adjustment to the Draw probability.
-
-Historical controlled results:
-
-- Accuracy: 52.18%
-- Log Loss: 1.0037
-- Brier Score: 0.5999
-- Predicted draws: 0
-
-The model produced no practical improvement and was rejected.
+**Status: Rejected.**
 
 ---
 
-## Gradient Boosting
+# Model 4
 
-A machine-learning approach that builds a sequence of decision trees, with later stages attempting to improve errors made by earlier stages.
+Model 4 tested a substantially different architecture.
 
-Football Copilot Model 4 used gradient boosting to predict Home / Draw / Away probabilities directly rather than deriving those probabilities from independent Poisson goal distributions.
+Rather than predicting expected goals and deriving outcomes through Poisson distributions, it used a gradient-boosted multiclass classifier to predict Home / Draw / Away directly.
 
----
+It incorporated existing Model 2 information alongside:
 
-## Elo Rating
+- Elo
+- relative-strength features
+- form trends
+- nonlinear interactions
 
-A dynamic rating representing relative team strength.
+Controlled historical results across 1,100 fixtures:
 
-In Football Copilot, Elo is calculated before each fixture and updated only after that fixture's result becomes known.
+| Metric | Model 2 | Model 4 |
+|---|---:|---:|
+| Accuracy | 52.18% | 51.27% |
+| Log Loss | 1.0037 | 1.0319 |
+| Brier Score | 0.5999 | 0.6158 |
 
-Model 4 included:
+Model 4 predicted:
 
-- Home Elo
-- Away Elo
-- Elo difference
-- expected home result
+- 24 draws
+- 7 correct draws
+- 2.61% Draw recall
+- 29.17% Draw precision
 
-This preserves the pre-match nature of the feature and prevents future results leaking into historical predictions.
+Changing the zero-draw behaviour did not improve overall predictive performance.
 
----
-
-## Direct 1X2 Model
-
-A model that predicts Home / Draw / Away probabilities directly.
-
-This differs from Model 2, which first predicts expected Home and Away goals and then derives 1X2 probabilities from a Poisson score matrix.
-
----
-
-## Model 4
-
-A direct gradient-boosted 1X2 challenger tested after Models 3A and 3B.
-
-The model incorporated the existing Model 2 information alongside Elo, relative-strength and form-trend features.
-
-Controlled historical results across 1,100 test fixtures:
-
-- Accuracy: 51.27%
-- Log Loss: 1.0319
-- Brier Score: 0.6158
-- Predicted draws: 24
-- Correct draw predictions: 7
-- Draw recall: 2.61%
-
-It was rejected because it materially underperformed the controlled Model 2 benchmark.
+**Status: Rejected.**
 
 ---
 
-## Data Enrichment
+# Model 5
 
-The process of introducing genuinely new predictive information into the modelling dataset rather than producing additional transformations of the same underlying information.
+Model 5 changed the research question from algorithm selection to data enrichment.
 
-Following Models 3A, 3B and 4, data enrichment becomes the next Football Copilot modelling phase.
+It retained Model 2's Poisson architecture but added **14 leakage-safe observed-xG features** to Model 2's existing 25 features.
 
-Expected-goals and related chance-quality data are the first priorities.
+The historical xG source was a free Kaggle dataset containing FBref-derived Premier League match data covering 2021/22 through 2024/25.
+
+Football Copilot successfully reconciled:
+
+**1,520 / 1,520 historical fixtures**
+
+before constructing the xG features.
+
+The locked xG feature set included information covering:
+
+- 5-match xG created
+- 5-match xG conceded
+- 10-match xG created
+- 10-match xG conceded
+- xG difference
+- attacking trends
+- defensive trends
 
 ---
 
-## Observed xG vs Model-Predicted Expected Goals
+## Model 5 Historical Results
 
-These are two different concepts and should not be confused.
+The controlled historical evaluation cohort contained:
 
-**Model 2 expected goals** are goal expectations produced by Football Copilot's own Poisson regression models.
+**730 fixtures**
 
-**Observed xG** refers to expected-goals measurements derived from the quality of actual scoring chances in historical matches.
+Results:
 
-The next data-enrichment phase will investigate observed historical xG as additional pre-match information.
+| Metric | Model 2 | Model 5 |
+|---|---:|---:|
+| Accuracy | 53.5616% | **54.5205%** |
+| Log Loss | 0.9867 | **0.9731** |
+| Brier Score | 0.5881 | **0.5786** |
 
-Only information available before the fixture being predicted can be used as a model feature.
+Model 5 improved all three primary metrics and passed the pre-registered historical promotion gate.
+
+**Historical status: PASS to out-of-time validation.**
+
+Importantly, this did not automatically make Model 5 the new Champion.
 
 ---
 
-# Live Prospective Evaluation
+## Model 5 Out-of-Time Results
 
-Prospective evaluation means generating predictions before future results are known and evaluating them afterwards.
+The historical xG dataset ended at 2024/25.
 
-This provides stronger evidence than simply regenerating predictions against historical data.
+Understat was therefore used as the free xG source for the untouched 2025/26 season.
 
-Football Copilot began its live prospective evaluation with the 2026/27 Premier League season.
+Because FBref-derived and Understat xG are not directly identical, Football Copilot used the overlapping 2024/25 season to build a calibration bridge between the two sources.
 
-The predictions are frozen before results are evaluated.
+The final locked 2025/26 evaluation cohort contained:
+
+**370 fixtures**
+
+Results:
+
+| Metric | Model 2 | Model 5 |
+|---|---:|---:|
+| Accuracy | **49.4595%** | 47.8378% |
+| Log Loss | 1.0375 | **1.0323** |
+| Brier Score | 0.6233 | **0.6196** |
+
+Model 5 continued to improve both probability-quality metrics.
+
+However, Accuracy deteriorated by approximately:
+
+**1.62 percentage points**
+
+The pre-agreed tolerance allowed no more than a 1 percentage point deterioration.
+
+**Final status: Out-of-time FAIL / Not promoted.**
+
+Model 2 remains the Champion.
+
+---
+
+# What Models 3A–5 Tell Us
+
+The challenger programme tested progressively different explanations for Model 2's limitations.
+
+**Model 3A**
+
+Question: Is low-score dependence the problem?
+
+Result: Scoreline shape changed, but predictive performance did not improve.
+
+**Decision: Rejected.**
+
+**Model 3B**
+
+Question: Are Draw probabilities simply too low?
+
+Result: Historical evidence did not support a meaningful Draw adjustment.
+
+**Decision: Rejected.**
+
+**Model 4**
+
+Question: Is the Poisson architecture itself the problem?
+
+Result: Direct nonlinear 1X2 prediction performed worse.
+
+**Decision: Rejected.**
+
+**Model 5**
+
+Question: Does genuinely richer observed-xG information improve Model 2?
+
+Result: Strong historical improvement and modest future probability improvement, but insufficient out-of-time 1X2 Accuracy.
+
+**Decision: Not promoted.**
+
+The collective evidence does not support repeatedly creating new algorithms simply to search for a higher historical backtest score.
 
 ---
 
 # Current Live Experiment
 
-After GW2 of the 2026/27 Premier League season:
+## Completed evaluation after GW2
+
+After 20 genuinely prospective fixtures:
 
 - Matches evaluated: **20**
 - Correct 1X2 predictions: **10**
@@ -744,8 +1154,137 @@ After GW2 of the 2026/27 Premier League season:
 - Modal 1-1 predictions: **16**
 - Actual 1-1 results: **2**
 
-These observations triggered the Model 3A investigation.
+These observations generated the modelling questions investigated through Models 3A–5.
 
-However, Model 2 has not been changed based on the first 20 live matches.
+Model 2 was not retrospectively changed.
 
-The official live experiment remains frozen while model-development experiments are conducted separately.
+---
+
+## GW3 Frozen, Awaiting Evaluation
+
+The official Gameweek 3 prediction snapshot was frozen on:
+
+**3 September 2026**
+
+before the first GW3 fixture.
+
+It contains:
+
+- 10 fixtures
+- 10 successful predictions
+- 0 prediction failures
+- 3 promoted-team cold-start fixtures
+- 0 Draw selections as the highest-probability 1X2 outcome
+- **7 modal 1-1 scorelines**
+
+The official snapshot is:
+
+`data/live/predictions/2026_27_gw03_predictions.csv`
+
+GW3 has not yet been included in the live performance metrics because the Gameweek has not been evaluated.
+
+This maintains the distinction between:
+
+**predictions already made**
+
+and:
+
+**matches already evaluated**
+
+---
+
+# Initial Five-Gameweek Monitoring Period
+
+Model 2 remains frozen through the first five Gameweeks of the 2026/27 live experiment.
+
+At the end of GW5, Football Copilot should have approximately:
+
+**50 genuinely prospective predictions**
+
+available for analysis.
+
+The next step will not automatically be another model.
+
+Instead, Football Copilot will conduct a structured failure analysis.
+
+---
+
+# Failure Analysis
+
+Failure analysis examines patterns in model errors rather than treating every incorrect prediction as equivalent.
+
+The post-GW5 analysis will investigate areas including:
+
+- prediction confidence
+- close Home/Away probabilities
+- Draw behaviour
+- promoted teams and cold starts
+- home/away effects
+- market disagreement
+- identifiable match characteristics
+- situations where additional information may have changed the prediction
+
+For example, it may investigate whether errors are concentrated among:
+
+- low-confidence predictions
+- evenly matched teams
+- promoted teams
+- particular probability ranges
+- Draw-heavy situations
+- fixtures where the model strongly disagrees with market expectations
+
+The objective is to create an evidence-based **failure map**.
+
+The next Challenger should then be selected because the evidence identifies a specific problem worth solving rather than because another machine-learning algorithm is available.
+
+---
+
+# Free and Reproducible Data
+
+A core Football Copilot constraint is to build the project using free data and open-source/local technology wherever practical.
+
+Potential future enrichment includes:
+
+- Elo
+- rest days
+- fixture congestion
+- matches played over previous 7/14 days
+- richer home/away form
+- goals
+- shots
+- shots on target
+- corners
+- observed xG
+- richer team-strength measures
+
+Player-level and availability information may also be investigated where a reliable, legal and reproducible free source can be established.
+
+Paid football-data feeds are not currently part of the project.
+
+This supports a broader Football Copilot research question:
+
+> Can a credible football AI system be built using free data, open-source software and local AI?
+
+---
+
+# Current Modelling Position
+
+As of the GW3 prediction freeze:
+
+**Model 2 = Frozen Champion**
+
+**Model 3A = Rejected**
+
+**Model 3B = Rejected**
+
+**Model 4 = Rejected**
+
+**Model 5 = Historical pass / Out-of-time fail / Not promoted**
+
+The next formal modelling decision point is:
+
+**After Gameweek 5**
+
+The guiding principle is:
+
+> Model improvement should come from a clear hypothesis, genuinely useful information and out-of-sample evidence rather than repeated algorithm tuning.
