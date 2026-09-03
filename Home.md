@@ -405,6 +405,169 @@ Model 2 remains frozen as the official live model.
 
 ---
 
+## Model 3B: Draw Calibration
+
+Following the Dixon-Coles experiment, the next investigation tested whether Model 2 contained useful information about draw likelihood but systematically positioned Draw too low relative to Home and Away.
+
+Model 3B applied a training-fitted multiplier to Model 2's Draw probability before renormalising the Home / Draw / Away probabilities.
+
+The calibration was fitted only using historical training data within the walk-forward process.
+
+Across the three historical test periods, the fitted multipliers were:
+
+- 2023/24: 0.9824
+- 2024/25: 0.9820
+- 2025/26: 1.0117
+- Mean: approximately 0.992
+
+The optimiser therefore effectively indicated that Model 2's aggregate Draw probabilities did not require systematic upward adjustment.
+
+Across 1,100 historical test fixtures:
+
+| Metric | Model 2 | Model 3B |
+| --- | ---: | ---: |
+| Accuracy | 52.18% | 52.18% |
+| Log Loss | 1.0037 | 1.0037 |
+| Brier Score | 0.5999 | 0.5999 |
+| Predicted draws | 0 | 0 |
+
+**Decision: REJECT Model 3B.**
+
+The experiment provided evidence that globally increasing Draw probability would not solve the underlying problem.
+
+---
+
+## Model 4: Direct 1X2 Gradient Boosting
+
+Following Models 3A and 3B, the project deliberately moved to a substantially different modelling architecture rather than continuing with incremental Poisson adjustments.
+
+Model 4 removed the requirement to derive Home / Draw / Away probabilities from independent Poisson goal distributions.
+
+Instead, it used a gradient-boosted multiclass classifier to predict the match outcome directly.
+
+Additional features included:
+
+- leakage-safe pre-match Elo
+- Elo difference
+- relative team strength
+- form acceleration
+- attack and defence trends
+- nonlinear feature interactions
+
+### Pre-agreed success threshold
+
+The performance hurdle was defined before running the experiment.
+
+| Metric | Model 2 reference | Model 4 target |
+| --- | ---: | ---: |
+| Accuracy | 52.18% | >= 54.00% |
+| Log Loss | 1.0037 | <= 0.980 |
+| Brier Score | 0.5999 | <= 0.585 |
+
+### Results
+
+The controlled walk-forward backtest covered 1,100 test fixtures.
+
+| Metric | Model 2 | Model 4 |
+| --- | ---: | ---: |
+| Accuracy | 52.18% | 51.27% |
+| Log Loss | 1.0037 | 1.0319 |
+| Brier Score | 0.5999 | 0.6158 |
+
+Model 4 failed every pre-agreed promotion threshold.
+
+It also underperformed Model 2 on Accuracy, Log Loss and Brier Score in each of the three historical test seasons.
+
+### Draw behaviour
+
+Model 4 did begin predicting draws:
+
+- Actual draws: 268
+- Model 4 predicted draws: 24
+- Correct draw predictions: 7
+- Draw recall: 2.61%
+- Draw precision: 29.17%
+
+This was an important result.
+
+The direct classifier changed the zero-draw behaviour seen in Model 2, but doing so did not improve overall predictive performance.
+
+**Decision: REJECT Model 4.**
+
+Model 2 remains the frozen live baseline.
+
+---
+
+## What Models 3A–4 tell us
+
+The experiments tested increasingly substantial explanations for the behaviour identified during the live 2026/27 experiment.
+
+### Model 3A — Dixon-Coles
+
+**Question:** Is low-score dependence the problem?
+
+**Result:** The 1-1 concentration reduced, but overall predictive performance did not improve.
+
+**Decision:** Rejected.
+
+### Model 3B — Draw Calibration
+
+**Question:** Are Model 2's Draw probabilities simply too low?
+
+**Result:** The fitted adjustment was effectively neutral and produced no practical improvement.
+
+**Decision:** Rejected.
+
+### Model 4 — Direct 1X2 Gradient Boosting
+
+**Question:** Is the Poisson architecture itself the constraint?
+
+**Result:** A direct nonlinear classifier incorporating Elo and additional relative-strength information performed materially worse.
+
+**Decision:** Rejected.
+
+Together, these experiments suggest that further algorithm changes using essentially the same underlying match-history information are unlikely to deliver the material improvement being sought.
+
+---
+
+## Next phase: Data Enrichment
+
+The next phase changes the research question.
+
+Rather than:
+
+> Which algorithm should be tried next?
+
+Football Copilot will investigate:
+
+> Can genuinely richer football information improve predictive performance beyond Model 2?
+
+The first priority is **genuine expected-goals data**.
+
+Potential enriched information includes:
+
+- rolling xG for
+- rolling xG against
+- xG difference
+- home and away xG strength
+- 5-match xG form
+- 10-match xG form
+- xG trend and acceleration
+- goals versus xG over/underperformance
+- shots
+- shots on target
+- chance-quality information
+- player availability and line-ups where practical
+- richer team-strength signals
+
+Elo will remain a candidate input because Model 4's feature analysis showed that Elo difference contained useful predictive signal.
+
+A new challenger will only be built once genuinely new predictive information has been introduced.
+
+Model 2 remains frozen for the official 2026/27 live experiment while this research takes place independently.
+
+---
+
 # Documentation
 
 The project documentation is split between the GitHub repository, the public development journal and this Wiki.
