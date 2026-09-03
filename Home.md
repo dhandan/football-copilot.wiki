@@ -156,7 +156,7 @@ The frozen GW3 snapshot contains:
 - 0 failures
 - 3 fixtures using promoted-team cold-start priors
 - 0 predicted 1X2 draws
-- 6 modal 1-1 scorelines
+- 7 modal 1-1 scorelines
 
 The official snapshot is:
 
